@@ -1,5 +1,11 @@
 # newton-method
-Newton's method for roots and optimization. Zero dependencies.
+
+Newton-Raphson root finding and optimization.
+
+## Usage
+
 ```bash
-python3 newton_method.py
+python3 newton_method.py test
 ```
+
+Zero dependencies. Python 3.8+.

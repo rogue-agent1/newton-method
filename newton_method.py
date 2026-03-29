@@ -1,34 +1,60 @@
 #!/usr/bin/env python3
-"""Newton's method for root finding and optimization."""
-import sys,math
-def newton_root(f,df,x0,tol=1e-10,maxiter=100):
-    x=x0
-    for i in range(maxiter):
-        fx=f(x);dfx=df(x)
-        if abs(dfx)<1e-15: break
-        x_new=x-fx/dfx
-        if abs(x_new-x)<tol: return x_new,i+1
-        x=x_new
-    return x,maxiter
-def newton_optimize(f,df,ddf,x0,tol=1e-10,maxiter=100):
-    x=x0
-    for i in range(maxiter):
-        g=df(x);h=ddf(x)
-        if abs(h)<1e-15: break
-        x_new=x-g/h
-        if abs(x_new-x)<tol: return x_new,f(x_new),i+1
-        x=x_new
-    return x,f(x),maxiter
-def main():
-    print("Root finding:")
-    # sqrt(2) via x^2-2=0
-    root,iters=newton_root(lambda x:x**2-2,lambda x:2*x,1.0)
-    print(f"  sqrt(2) = {root:.15f} ({iters} iters, error={abs(root-math.sqrt(2)):.2e})")
-    # cube root of 27
-    root,iters=newton_root(lambda x:x**3-27,lambda x:3*x**2,3.5)
-    print(f"  cbrt(27) = {root:.15f} ({iters} iters)")
-    print("\nOptimization:")
-    # Minimize x^4-3x^2+2
-    xmin,fmin,iters=newton_optimize(lambda x:x**4-3*x**2+2,lambda x:4*x**3-6*x,lambda x:12*x**2-6,2.0)
-    print(f"  min of x⁴-3x²+2: x={xmin:.6f}, f(x)={fmin:.6f} ({iters} iters)")
-if __name__=="__main__": main()
+"""newton_method - Newton-Raphson root finding and optimization."""
+import sys, math
+
+def find_root(f, df, x0, tol=1e-10, max_iter=100):
+    x = x0
+    for i in range(max_iter):
+        fx = f(x)
+        if abs(fx) < tol:
+            return x, i + 1
+        dfx = df(x)
+        if abs(dfx) < 1e-15:
+            raise ValueError("Zero derivative")
+        x = x - fx / dfx
+    return x, max_iter
+
+def find_root_numerical(f, x0, h=1e-8, tol=1e-10, max_iter=100):
+    x = x0
+    for i in range(max_iter):
+        fx = f(x)
+        if abs(fx) < tol:
+            return x, i + 1
+        df = (f(x + h) - f(x - h)) / (2 * h)
+        if abs(df) < 1e-15:
+            raise ValueError("Zero derivative")
+        x = x - fx / df
+    return x, max_iter
+
+def sqrt_newton(n, tol=1e-12):
+    if n < 0:
+        raise ValueError("Negative input")
+    if n == 0:
+        return 0.0
+    x = n
+    while True:
+        x_new = 0.5 * (x + n / x)
+        if abs(x_new - x) < tol:
+            return x_new
+        x = x_new
+
+def test():
+    # x^2 - 4 = 0 => x = 2
+    root, iters = find_root(lambda x: x**2 - 4, lambda x: 2*x, 3.0)
+    assert abs(root - 2.0) < 1e-9
+    # cos(x) = 0 => x = pi/2
+    root2, _ = find_root(lambda x: math.cos(x), lambda x: -math.sin(x), 1.0)
+    assert abs(root2 - math.pi/2) < 1e-9
+    # numerical derivative
+    root3, _ = find_root_numerical(lambda x: x**3 - 27, 2.0)
+    assert abs(root3 - 3.0) < 1e-6
+    # sqrt
+    assert abs(sqrt_newton(144) - 12.0) < 1e-9
+    assert abs(sqrt_newton(2) - math.sqrt(2)) < 1e-9
+    print("OK: newton_method")
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "test":
+        test()
+    else:
+        print("Usage: newton_method.py test")
